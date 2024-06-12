@@ -8,6 +8,7 @@ use {
 
 use solana_program::clock::Clock;
 
+use crate::constants::PRESALE_VAULT;
 use crate::state::PresaleInfo;
 use crate::state::UserInfo;
 use crate::constants::{PRESALE_SEED, USER_SEED};
@@ -15,12 +16,13 @@ use crate::errors::PresaleError;
 
 pub fn buy_token(
     ctx: Context<BuyToken>,
-    token_amount: u64,
     quote_amount: u64,
+    token_amount: u64,
 ) -> Result<()> {
     
     let presale_info = &mut ctx.accounts.presale_info;
     let user_info = &mut ctx.accounts.user_info;
+    let presale_vault = &mut ctx.accounts.presale_vault;
     let cur_timestamp = u64::try_from(Clock::get()?.unix_timestamp).unwrap();
 
     // get time and compare with start and end time
@@ -31,6 +33,9 @@ pub fn buy_token(
     }
 
     if presale_info.end_time < cur_timestamp * 1000 {
+        msg!("start time: {}", presale_info.start_time);
+        msg!("end time: {}", presale_info.end_time);
+        msg!("current time: {}", cur_timestamp);
         return Err(PresaleError::PresaleEnded.into());
     }
 
@@ -65,7 +70,7 @@ pub fn buy_token(
             ctx.accounts.system_program.to_account_info(),
             system_program::Transfer {
                 from: ctx.accounts.buyer.to_account_info(),
-                to: presale_info.to_account_info(),
+                to: presale_vault.to_account_info(),
             }
         ),
         quote_amount
@@ -74,13 +79,13 @@ pub fn buy_token(
     msg!("Presale tokens transferred successfully.");
 
     // show softcap status
-    if presale_info.get_lamports() > presale_info.softcap_amount {
+    if presale_vault.get_lamports() > presale_info.softcap_amount {
         presale_info.is_soft_capped = true;
         msg!("Presale is softcapped");
     }
     
     // show hardcap status
-    if presale_info.get_lamports() > presale_info.hardcap_amount {
+    if presale_vault.get_lamports() > presale_info.hardcap_amount {
         presale_info.is_hard_capped = true;
         msg!("Presale is hardcapped");
     }
@@ -97,7 +102,8 @@ pub struct BuyToken<'info> {
     )]
     pub presale_info: Box<Account<'info, PresaleInfo>>,
 
-    pub presale_authority: SystemAccount<'info>,
+    /// CHECK: This is not dangerous
+    pub presale_authority: AccountInfo<'info>,
 
     #[account(
         init_if_needed,
@@ -107,6 +113,14 @@ pub struct BuyToken<'info> {
         bump
     )]
     pub user_info: Box<Account<'info, UserInfo>>,
+
+    /// CHECK: This is not dangerous
+    #[account(
+        mut,
+        seeds = [PRESALE_VAULT],
+        bump
+    )]
+    pub presale_vault: AccountInfo<'info>,
 
     #[account(mut)]
     pub buyer: Signer<'info>,

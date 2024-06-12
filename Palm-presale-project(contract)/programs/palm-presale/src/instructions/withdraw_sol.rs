@@ -1,61 +1,58 @@
-use {
-    anchor_lang::{prelude::*, system_program},
-    anchor_spl::{
-        token,
-        associated_token,
-    },
-};
+use anchor_lang::{prelude::*, system_program};
 
+use crate::constants::{PRESALE_SEED, PRESALE_VAULT};
 use crate::state::PresaleInfo;
-use crate::constants::PRESALE_SEED;
 
-pub fn withdraw_sol(
-    ctx: Context<WithdrawSol>, 
-    amount: u64,
-    bump: u8
-) -> Result<()> {
-
+pub fn withdraw_sol(ctx: Context<WithdrawSol>, amount: u64, bump: u8) -> Result<()> {
+    msg!("Vault: {:?} Send Amount {:?}", ctx.accounts.presale_vault.to_account_info().lamports(), amount);
     system_program::transfer(
         CpiContext::new_with_signer(
-            ctx.accounts.system_program.to_account_info(), 
+            ctx.accounts.system_program.to_account_info(),
             system_program::Transfer {
-                from: ctx.accounts.presale_info.to_account_info(),
+                from: ctx.accounts.presale_vault.to_account_info(),
                 to: ctx.accounts.admin.to_account_info(),
             },
-            &[&[PRESALE_SEED, ctx.accounts.presale_authority.key().as_ref(), &[bump]][..]],
-        )
-        ,amount
+            &[&[PRESALE_VAULT, /*ctx.accounts.presale_info.key().as_ref(),*/ &[bump]][..]],
+        ),
+        amount,
     )?;
 
     Ok(())
 }
 
-#[derive(Accounts)]
-#[instruction(
-    bump: u8
-)]
-pub struct WithdrawSol<'info> {
+// pub fn withdraw_sol<'info>(
+//     // source: AccountInfo<'info>,
+//     // destination: AccountInfo<'info>,
+//     // system_program: AccountInfo<'info>,
+//     ctx: Context<WithdrawSol>,
+//     signers: &[&[&[u8]]; 1],
+//     amount: u64,
+// ) -> ProgramResult {
+//     let ix = solana_program::system_instruction::transfer(ctx.accounts.presale_vault.to_account_info().key, ctx.accoutnx.admin.to_account_info().key, amount);
+//     invoke_signed(&ix, &[ctx.accounts.presale_vault.to_account_info().key, ctx.accoutnx.admin.to_account_info().key, system_program], signers)
+// }
 
+#[derive(Accounts)]
+pub struct WithdrawSol<'info> {
     #[account(
-        mut,
         seeds = [PRESALE_SEED],
         bump
     )]
     pub presale_info: Box<Account<'info, PresaleInfo>>,
-    
-    pub presale_authority: SystemAccount<'info>,
-    
-    #[account(constraint = admin.key() == admin_authority.key())]
-    pub admin_authority: SystemAccount<'info>,
-    
+
+    /// CHECK: 
+    #[account(
+        mut,
+        seeds = [PRESALE_VAULT, /* presale_info.key().as_ref() */],
+        bump
+    )]
+    pub presale_vault: AccountInfo<'info>,
+
     #[account(
         mut,
         constraint = admin.key() == presale_info.authority
     )]
     pub admin: Signer<'info>,
-    
-    pub rent: Sysvar<'info, Rent>,
+
     pub system_program: Program<'info, System>,
-    pub token_program: Program<'info, token::Token>,
-    pub associated_token_program: Program<'info, associated_token::AssociatedToken>,
 }

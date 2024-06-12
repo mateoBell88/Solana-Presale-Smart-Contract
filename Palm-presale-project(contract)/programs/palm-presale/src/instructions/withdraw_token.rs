@@ -35,7 +35,7 @@ pub fn withdraw_token(
                 to: ctx.accounts.admin_associated_token_account.to_account_info(),
                 authority: ctx.accounts.presale_info.to_account_info(),
             },
-            &[&[PRESALE_SEED, ctx.accounts.presale_authority.key().as_ref(), &[bump]][..]],
+            &[&[PRESALE_SEED, &[bump]][..]],
         ),
         amount,
     )?;
@@ -78,12 +78,12 @@ pub struct WithdrawToken<'info> {
     )]
     pub presale_info: Box<Account<'info, PresaleInfo>>,
     
-    pub presale_authority: SystemAccount<'info>,
+    // pub presale_authority: SystemAccount<'info>,
     
-    #[account(
-        mut,
-        constraint = admin_authority.key() == presale_info.authority.key()
-    )]
+    // #[account(
+        // mut,
+        // constraint = admin_authority.key() == presale_info.authority.key()
+    // )]
     pub admin_authority: Signer<'info>,
     
     pub rent: Sysvar<'info, Rent>,

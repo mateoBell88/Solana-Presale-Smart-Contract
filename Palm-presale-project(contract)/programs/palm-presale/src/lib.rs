@@ -7,7 +7,7 @@ pub mod state;
 
 use instructions::*;
 
-declare_id!("Duom8WAbX4qfnS5UNkvEiPeA2KzFhk7dShVcRom8dHPj");
+declare_id!("H6qBMcWs42iZu99FPT2vwhKu1AsdRQzL5JwUs3QvQhGy");
 
 #[program]
 pub mod palm_presale {
@@ -74,10 +74,12 @@ pub mod palm_presale {
     pub fn start_presale(
         ctx: Context<StartPresale>,
         start_time: u64,
+        end_time: u64
     ) -> Result<()> {
         return start_presale::start_presale (
             ctx,
             start_time,
+            end_time
         );
     }
     

@@ -20,7 +20,9 @@ pub fn claim_token(
     let cur_timestamp = u64::try_from(Clock::get()?.unix_timestamp).unwrap();
 
     // get time and compare with start and end time
-    if presale_info.end_time > cur_timestamp {
+    if presale_info.end_time > cur_timestamp * 1000 {
+        msg!("current time: {}", cur_timestamp);
+        msg!("presale end time: {}", presale_info.end_time);
         msg!("Presale not ended yet.");
         return Err(PresaleError::PresaleNotEnded.into());
     }
@@ -40,12 +42,13 @@ pub fn claim_token(
                 to: ctx.accounts.buyer_presale_token_associated_token_account.to_account_info(),
                 authority: ctx.accounts.presale_info.to_account_info(),
             },
-            &[&[PRESALE_SEED, ctx.accounts.presale_authority.key().as_ref(), &[bump]][..]],
+            &[&[PRESALE_SEED, &[bump]][..]],
         ),
         claim_amount,
     )?;
 
     user_info.buy_token_amount = 0;
+    user_info.claim_time = cur_timestamp;
     msg!("All claimed presale tokens transferred successfully.");
 
     Ok(())
@@ -66,12 +69,14 @@ pub struct ClaimToken<'info> {
     pub buyer_presale_token_associated_token_account: Box<Account<'info, token::TokenAccount>>,
     
     #[account(
+        mut,
         associated_token::mint = presale_token_mint_account,
         associated_token::authority = presale_info,
     )]
     pub presale_presale_token_associated_token_account: Box<Account<'info, token::TokenAccount>>,
 
     #[account(
+        mut,
         seeds = [USER_SEED],
         bump
     )]
